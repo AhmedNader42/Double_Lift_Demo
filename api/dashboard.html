@@ -1,0 +1,398 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Double-Lift Demo</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    background: #f5f5f4;
+    color: #1c1917;
+    font-family: 'Georgia', serif;
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    padding: 40px 24px;
+  }
+
+  /* ── Header ── */
+  header {
+    text-align: center;
+    margin-bottom: 36px;
+  }
+  header h1 {
+    font-size: 1.5rem;
+    font-weight: normal;
+    letter-spacing: -0.01em;
+    color: #1c1917;
+    margin-bottom: 6px;
+  }
+  header p {
+    font-size: 0.85rem;
+    color: #78716c;
+    font-family: 'Courier New', monospace;
+  }
+
+  /* ── Controls ── */
+  .controls {
+    display: flex;
+    align-items: center;
+    gap: 16px;
+    margin-bottom: 40px;
+    flex-wrap: wrap;
+    justify-content: center;
+  }
+  .field {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+  }
+  .field label {
+    font-size: 0.7rem;
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+    color: #a8a29e;
+    font-family: system-ui, sans-serif;
+  }
+  .field input {
+    width: 120px;
+    border: 1px solid #d6d3d1;
+    border-radius: 4px;
+    padding: 7px 10px;
+    font-size: 0.875rem;
+    background: #fff;
+    color: #1c1917;
+    font-family: 'Courier New', monospace;
+  }
+  .field input:focus { outline: 2px solid #1c1917; outline-offset: 1px; }
+
+  .btn {
+    border: 1px solid #1c1917;
+    border-radius: 4px;
+    padding: 8px 22px;
+    font-size: 0.8rem;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    cursor: pointer;
+    font-family: system-ui, sans-serif;
+    font-weight: 600;
+    transition: background .1s, color .1s;
+    align-self: flex-end;
+    margin-bottom: 1px;
+  }
+  #btn-start { background: #1c1917; color: #f5f5f4; }
+  #btn-start:hover:not(:disabled) { background: #44403c; }
+  #btn-stop  { background: #fff; color: #1c1917; }
+  #btn-stop:hover:not(:disabled)  { background: #fef2f2; border-color: #dc2626; color: #dc2626; }
+  .btn:disabled { opacity: 0.3; cursor: not-allowed; }
+
+  /* ── Cards ── */
+  .comparison {
+    display: grid;
+    grid-template-columns: 1fr 1px 1fr;
+    gap: 0 40px;
+    width: 100%;
+    max-width: 760px;
+  }
+  .divider {
+    background: #d6d3d1;
+    align-self: stretch;
+  }
+  @media (max-width: 580px) {
+    .comparison { grid-template-columns: 1fr; gap: 32px 0; }
+    .divider { display: none; }
+  }
+
+  .card { padding: 0 8px; }
+
+  .card-tag {
+    font-size: 0.65rem;
+    text-transform: uppercase;
+    letter-spacing: 0.1em;
+    color: #a8a29e;
+    font-family: system-ui, sans-serif;
+    margin-bottom: 8px;
+  }
+  .card-title {
+    font-size: 1.1rem;
+    font-weight: normal;
+    margin-bottom: 4px;
+    color: #1c1917;
+  }
+  .card-subtitle {
+    font-size: 0.75rem;
+    color: #78716c;
+    font-family: 'Courier New', monospace;
+    margin-bottom: 28px;
+  }
+
+  /* big failed-queries number — the headline KPI */
+  .kpi-block { margin-bottom: 28px; }
+  .kpi-num {
+    font-size: 3.5rem;
+    font-weight: normal;
+    line-height: 1;
+    letter-spacing: -0.03em;
+    transition: color .3s;
+  }
+  .kpi-num.good   { color: #16a34a; }
+  .kpi-num.warn   { color: #ca8a04; }
+  .kpi-num.bad    { color: #dc2626; }
+  .kpi-num.idle   { color: #d6d3d1; }
+  .kpi-label {
+    font-size: 0.75rem;
+    color: #a8a29e;
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+    font-family: system-ui, sans-serif;
+    margin-top: 4px;
+  }
+
+  /* stat rows */
+  .stats { display: flex; flex-direction: column; gap: 10px; }
+  .stat-row {
+    display: flex;
+    justify-content: space-between;
+    align-items: baseline;
+    border-bottom: 1px solid #e7e5e4;
+    padding-bottom: 8px;
+  }
+  .stat-row:last-child { border-bottom: none; padding-bottom: 0; }
+  .stat-key {
+    font-size: 0.75rem;
+    color: #78716c;
+    text-transform: uppercase;
+    letter-spacing: 0.07em;
+    font-family: system-ui, sans-serif;
+  }
+  .stat-val {
+    font-size: 0.95rem;
+    font-family: 'Courier New', monospace;
+    color: #1c1917;
+  }
+  .stat-val.ok   { color: #16a34a; }
+
+  /* ── Footer ── */
+  footer {
+    margin-top: 40px;
+    font-size: 0.75rem;
+    color: #a8a29e;
+    font-family: system-ui, sans-serif;
+    display: flex;
+    gap: 24px;
+    flex-wrap: wrap;
+    justify-content: center;
+  }
+  #elapsed   { font-family: 'Courier New', monospace; }
+  #run-params { font-family: 'Courier New', monospace; }
+  #status    { text-transform: uppercase; letter-spacing: 0.08em; }
+  #status.running { color: #16a34a; }
+  #status.idle    { color: #a8a29e; }
+  #status.stopped { color: #dc2626; }
+</style>
+</head>
+<body>
+
+<header>
+  <h1>Table Refresh — Availability Comparison</h1>
+  <p>DROP / RENAME &nbsp;vs&nbsp; EXCHANGE PARTITION</p>
+</header>
+
+<div class="controls">
+  <div class="field">
+    <label>Rate (req/s)</label>
+    <input type="number" id="inp-rate" value="100" min="1">
+  </div>
+  <div class="field">
+    <label>Rebuild rows</label>
+    <input type="number" id="inp-rows" value="100000" min="1000">
+  </div>
+  <button class="btn" id="btn-start">Start</button>
+  <button class="btn" id="btn-stop" disabled>Stop</button>
+</div>
+
+<div class="comparison">
+
+  <!-- drop_main -->
+  <div class="card">
+    <div class="card-tag">Approach A &nbsp;·&nbsp; DROP_MAIN</div>
+    <div class="card-title">Drop &amp; Rename</div>
+    <div class="card-subtitle">DROP TABLE → RENAME temp → live</div>
+
+    <div class="kpi-block">
+      <div class="kpi-num idle" id="fail1">—</div>
+      <div class="kpi-label">Queries Failed</div>
+    </div>
+
+    <div class="stats">
+      <div class="stat-row">
+        <span class="stat-key">Queries OK</span>
+        <span class="stat-val ok" id="ok1">—</span>
+      </div>
+      <div class="stat-row">
+        <span class="stat-key">Total Queries</span>
+        <span class="stat-val" id="total1">—</span>
+      </div>
+      <div class="stat-row">
+        <span class="stat-key">Refresh Cycles</span>
+        <span class="stat-val" id="cycles1">—</span>
+      </div>
+      <div class="stat-row">
+        <span class="stat-key">Uptime</span>
+        <span class="stat-val" id="uptime1">—</span>
+      </div>
+    </div>
+  </div>
+
+  <div class="divider"></div>
+
+  <!-- exch_main -->
+  <div class="card">
+    <div class="card-tag">Approach B &nbsp;·&nbsp; EXCH_MAIN</div>
+    <div class="card-title">Exchange Partition</div>
+    <div class="card-subtitle">ALTER TABLE … EXCHANGE PARTITION</div>
+
+    <div class="kpi-block">
+      <div class="kpi-num idle" id="fail2">—</div>
+      <div class="kpi-label">Queries Failed</div>
+    </div>
+
+    <div class="stats">
+      <div class="stat-row">
+        <span class="stat-key">Queries OK</span>
+        <span class="stat-val ok" id="ok2">—</span>
+      </div>
+      <div class="stat-row">
+        <span class="stat-key">Total Queries</span>
+        <span class="stat-val" id="total2">—</span>
+      </div>
+      <div class="stat-row">
+        <span class="stat-key">Refresh Cycles</span>
+        <span class="stat-val" id="cycles2">—</span>
+      </div>
+      <div class="stat-row">
+        <span class="stat-key">Uptime</span>
+        <span class="stat-val" id="uptime2">—</span>
+      </div>
+    </div>
+  </div>
+
+</div>
+
+<footer>
+  <span id="status" class="idle">Idle</span>
+  <span id="run-params">—</span>
+  <span id="elapsed">—</span>
+</footer>
+
+<script>
+function fmt(n) {
+  if (n === null || n === undefined) return '—';
+  if (n >= 1_000_000) return (n / 1_000_000).toFixed(n % 1_000_000 === 0 ? 0 : 2) + 'M';
+  if (n >= 1_000)     return (n / 1_000).toFixed(n % 1_000 === 0 ? 0 : 1) + 'K';
+  return String(n);
+}
+
+function failClass(fail) {
+  if (fail === null || fail === undefined) return 'idle';
+  return fail > 0 ? 'bad' : 'good';
+}
+
+function updateCards(data) {
+  if (!data.drop_main) return;
+
+  const f1 = document.getElementById('fail1');
+  const f2 = document.getElementById('fail2');
+  f1.textContent = fmt(data.drop_main.fail);
+  f2.textContent = fmt(data.exch_main.fail);
+  f1.className = 'kpi-num ' + failClass(data.drop_main.fail);
+  f2.className = 'kpi-num ' + failClass(data.exch_main.fail);
+
+  document.getElementById('ok1').textContent     = fmt(data.drop_main.ok);
+  document.getElementById('total1').textContent  = fmt(data.drop_main.total);
+  document.getElementById('cycles1').textContent = fmt(data.drop_main.cycles);
+  document.getElementById('uptime1').textContent = data.drop_main.uptime_pct !== null ? data.drop_main.uptime_pct.toFixed(2) + '%' : '—';
+
+  document.getElementById('ok2').textContent     = fmt(data.exch_main.ok);
+  document.getElementById('total2').textContent  = fmt(data.exch_main.total);
+  document.getElementById('cycles2').textContent = fmt(data.exch_main.cycles);
+  document.getElementById('uptime2').textContent = data.exch_main.uptime_pct !== null ? data.exch_main.uptime_pct.toFixed(2) + '%' : '—';
+
+  const s  = data.elapsed_sec;
+  const mm = String(Math.floor(s / 60)).padStart(2, '0');
+  const ss = String(Math.floor(s % 60)).padStart(2, '0');
+  document.getElementById('elapsed').textContent = mm + ':' + ss + ' elapsed';
+
+  document.getElementById('run-params').textContent =
+    data.rate_per_sec + ' req/s · ' + fmt(data.rebuild_rows) + ' rows/cycle';
+
+  const statusEl = document.getElementById('status');
+  if (data.running) {
+    statusEl.textContent = 'Running';
+    statusEl.className   = 'running';
+  } else {
+    statusEl.textContent = 'Stopped';
+    statusEl.className   = 'stopped';
+  }
+}
+
+let pollInterval = null;
+
+async function poll() {
+  try {
+    const res  = await fetch('/stats');
+    const data = await res.json();
+    if (data.status === 'idle') return;
+    updateCards(data);
+    if (!data.running) stopPolling();
+  } catch (e) { console.error('poll', e); }
+}
+
+function startPolling() {
+  if (pollInterval) clearInterval(pollInterval);
+  pollInterval = setInterval(poll, 1000);
+  poll();
+}
+
+function stopPolling() {
+  clearInterval(pollInterval);
+  pollInterval = null;
+  document.getElementById('btn-start').disabled = false;
+  document.getElementById('btn-stop').disabled  = true;
+}
+
+document.getElementById('btn-start').addEventListener('click', async () => {
+  const rate = document.getElementById('inp-rate').value;
+  const rows = document.getElementById('inp-rows').value;
+  document.getElementById('btn-start').disabled = true;
+  document.getElementById('btn-stop').disabled  = false;
+  document.getElementById('status').textContent = 'Starting…';
+  try {
+    await fetch('/start?rate_per_sec=' + rate + '&rebuild_rows=' + rows, { method: 'POST' });
+    startPolling();
+  } catch(e) {
+    alert('Failed to start: ' + e);
+    document.getElementById('btn-start').disabled = false;
+    document.getElementById('btn-stop').disabled  = true;
+  }
+});
+
+document.getElementById('btn-stop').addEventListener('click', async () => {
+  document.getElementById('btn-stop').disabled = true;
+  try {
+    const res  = await fetch('/stop', { method: 'POST' });
+    const data = await res.json();
+    updateCards(data);
+  } catch(e) { console.error('stop', e); }
+  stopPolling();
+  document.getElementById('btn-start').disabled = false;
+});
+
+poll();
+</script>
+</body>
+</html>

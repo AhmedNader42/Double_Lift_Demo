@@ -1,0 +1,25 @@
+services:
+  oracle-xe:
+    image: gvenzl/oracle-xe:21-slim
+    container_name: oracle-xe
+    environment:
+      ORACLE_PASSWORD: 123
+      APP_USER: DecisionDB
+      APP_USER_PASSWORD: 123
+    ports:
+      - "1522:1521"
+    volumes:
+      - ../database:/container-entrypoint-initdb.d
+    healthcheck:
+      test: ["CMD", "healthcheck.sh"]
+      interval: 30s
+      timeout: 10s
+      retries: 10
+      start_period: 120s
+    networks:
+      - double-lift-net
+
+networks:
+  double-lift-net:
+    name: double-lift-net
+    driver: bridge

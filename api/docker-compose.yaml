@@ -1,0 +1,14 @@
+services:
+  double-lift-api:
+    build: .
+    container_name: double-lift-api
+    ports:
+      - "8000:8000"
+    restart: unless-stopped
+    networks:
+      - double-lift-net
+
+networks:
+  double-lift-net:
+    name: double-lift-net
+    external: true
